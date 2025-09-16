@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>El Rincón del Sabor — Pedido Universitario</title>
+  <!-- Fuentes -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root{
+      --marfil:#fbf7f2; /* fondo claro */
+      --blanco:#ffffff;
+      --dorado-1:#c6a15b;
+      --dorado-2:#ffd88a;
+      --vino:#6e1e2f;
+      --gris:#6b6b6b;
+      --sombra: 0 8px 24px rgba(110,30,47,0.08);
+      --card-border: linear-gradient(180deg, rgba(198,161,91,0.15), rgba(255,216,138,0.06));
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--marfil) 0%, #fff 100%);color:#222}
+
+    .wrap{max-width:1200px;margin:32px auto;padding:28px;display:grid;grid-template-columns:1fr 380px;gap:22px}
+
+    header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:10px 6px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{width:62px;height:62px;border-radius:12px;background:linear-gradient(135deg,var(--dorado-1),var(--dorado-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b1b00;font-family:'Playfair Display';font-size:20px;box-shadow:0 8px 24px rgba(198,161,91,0.18)}
+    h1{margin:0;font-family:'Playfair Display';font-weight:700;color:var(--vino);letter-spacing:0.2px}
+    .subtitle{font-size:0.92rem;color:var(--gris)}
+
+    /* productos */
+    .products{background:transparent;padding:6px;border-radius:14px;overflow:auto}
+    .controls-top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .search{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);background:linear-gradient(180deg, #fff, #fbfbfb);box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+    .card{background:var(--blanco);padding:14px;border-radius:14px;border:1px solid rgba(198,161,91,0.12);box-shadow:var(--sombra);transform:translateY(0);transition:transform .35s cubic-bezier(.2,.9,.2,1), box-shadow .35s, box-shadow .35s;opacity:0;animation:fadeSlide .55s ease forwards}
+    .card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.10s}
+
+    @keyframes fadeSlide{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+    .card:hover{transform:translateY(-8px) scale(1.01);box-shadow:0 18px 38px rgba(198,161,91,0.16);}
+    .card h3{margin:0 0 8px 0;font-family:'Playfair Display';color:var(--vino);font-size:1.05rem}
+    .price{font-weight:700;color:var(--dorado-1);font-size:1.05rem}
+    .small{font-size:.88rem;color:var(--gris)}
+
+    .actions{display:flex;gap:10px;align-items:center}
+    .btn{background:linear-gradient(90deg,var(--dorado-1),var(--dorado-2));border:none;color:#2b1b00;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(198,161,91,0.12);position:relative;overflow:hidden}
+    .btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,0.18),rgba(255,255,255,0));transform:translateX(-100%);transition:transform .9s}
+    .btn:hover::after{transform:translateX(20%)}
+    .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--vino);padding:10px 11px}
+
+    /* carrito */
+    .cart{background:linear-gradient(180deg,#fff,#fbfbfb);padding:18px;border-radius:16px;border:1px solid rgba(198,161,91,0.08);box-shadow:0 14px 30px rgba(0,0,0,0.04);height:fit-content;position:sticky;top:28px}
+    .cart h2{margin:0 0 8px 0;font-family:'Playfair Display';color:var(--vino)}
+    .cart-list{max-height:420px;overflow:auto;margin-top:8px}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfbfb);margin-bottom:10px;border:1px solid rgba(0,0,0,0.04);transition:transform .24s}
+    .cart-item:hover{transform:translateX(4px)}
+    .qty{display:inline-flex;align-items:center;gap:6px}
+    .qty button{width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--vino);cursor:pointer;font-weight:700}
+    .total-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,0.06)}
+
+    .controls{display:flex;gap:8px;margin-top:12px}
+    .big{padding:12px 14px;border-radius:12px;font-weight:800}
+
+    /* modales */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(34,22,15,0.32);z-index:120}
+    .modal.show{display:flex}
+    .modal-card{width:640px;max-width:96%;background:linear-gradient(180deg,#fff,#fdfaf6);padding:20px;border-radius:12px;border:1px solid rgba(198,161,91,0.12);box-shadow:0 20px 40px rgba(0,0,0,0.06);transform:scale(.96);opacity:0;transition:transform .28s cubic-bezier(.2,.9,.2,1),opacity .28s;}
+    .modal.show .modal-card{transform:scale(1);opacity:1}
+
+    /* footer */
+    footer{grid-column:1/-1;text-align:center;margin-top:18px;color:var(--gris);font-size:.95rem}
+
+    /* responsive */
+    @media(max-width:960px){.wrap{grid-template-columns:1fr;}.cart{position:relative;top:0}}
+
+    /* accessibility */
+    button:focus, .pay-method:focus{outline:3px solid rgba(198,161,91,0.18);outline-offset:3px}
+
+    label{color:var(--gris);font-size:.92rem}
+    select,input,textarea{background:transparent;border:1px solid rgba(0,0,0,0.04);padding:10px;border-radius:8px;color:#333;width:100%}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">RS</div>
+        <div>
+          <h1>El Rincón del Sabor</h1>
+          <div class="subtitle">Pedidos universitarios • Elegante y rápido • PDF + WhatsApp</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:700;color:var(--dorado-1)">Pedido: <span id="orderId">-</span></div>
+        <div style="font-size:.92rem;color:var(--gris)">WhatsApp: <strong style="color:var(--vino)">+52 771 301 3123</strong></div>
+      </div>
+    </header>
+
+    <section class="products">
+      <div class="controls-top">
+        <input id="search" class="search" placeholder="Buscar producto..." />
+        <button class="btn ghost" id="saveCart">Guardar</button>
+        <button class="btn ghost" id="clearCart">Limpiar</button>
+      </div>
+
+      <div class="grid" id="productGrid"></div>
+    </section>
+
+    <aside class="cart" aria-labelledby="cartTitle">
+      <h2 id="cartTitle">Carrito</h2>
+      <div style="font-size:.92rem;color:var(--gris)">Llena tus datos y elige forma de pago. Luego enviarás el pedido.</div>
+
+      <div style="margin-top:10px">
+        <label>Nombre:</label>
+        <input id="customerName" placeholder="Ej: Juan Pérez" />
+      </div>
+
+      <div style="margin-top:8px">
+        <label>No. de control / Matrícula (opcional):</label>
+        <input id="studentId" placeholder="Ej: 202012345" />
+      </div>
+
+      <div class="cart-list" id="cartList" aria-live="polite"></div>
+
+      <div class="total-row">
+        <div style="font-weight:700;color:var(--gris)">Total</div>
+        <div id="totalAmount" style="font-weight:900;color:var(--dorado-1)">$0.00</div>
+      </div>
+
+      <div style="margin-top:8px">
+        <label>Forma de pago:</label>
+        <select id="paymentSelect">
+          <option value="efectivo">Efectivo</option>
+          <option value="transferencia">Transferencia</option>
+        </select>
+      </div>
+
+      <div class="controls">
+        <button class="big btn" id="btnSend">Enviar / Generar PDF</button>
+        <button class="big btn ghost" id="btnPayMethods">Ver métodos de pago</button>
+      </div>
+
+    </aside>
+
+    <!-- Modal métodos de pago -->
+    <div class="modal" id="modalPay">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalPayTitle">
+        <h3 id="modalPayTitle" style="margin-top:0;font-family:'Playfair Display';color:var(--vino)">Métodos de pago</h3>
+        <p style="color:var(--gris)">Selecciona y copia los datos para transferencia. Reemplaza los datos de ejemplo por tus datos reales antes de publicar.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+          <div class="pay-method" tabindex="0" id="mp">
+            <strong style="color:var(--vino)">Mercado Pago</strong>
+            <div class="small">Transferencia / QR</div>
+            <div style="margin-top:8px">Cuenta: <code id="mpAcc">MP_CUENTA_EJEMPLO_123456</code></div>
+            <button class="btn" onclick="copyText('mpAcc')" style="margin-top:8px">Copiar</button>
+          </div>
+          <div class="pay-method" tabindex="0" id="elek">
+            <strong style="color:var(--vino)">Elektra</strong>
+            <div class="small">Pago en APP Elektra</div>
+            <div style="margin-top:8px">Referencia: <code id="elekAcc">ELEKTRA_REF_EJEMPLO_987654</code></div>
+            <button class="btn" onclick="copyText('elekAcc')" style="margin-top:8px">Copiar</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:14px">
+          <button class="btn ghost" onclick="closeModal('modalPay')">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal variantes -->
+    <div class="modal" id="variantModal">
+      <div class="modal-card" role="dialog" aria-modal="true" style="max-width:460px">
+        <h3 style="margin-top:0;font-family:'Playfair Display';color:var(--vino)">Elige una opción</h3>
+        <div style="margin-top:8px">
+          <label>Variante:</label>
+          <select id="variantSelect">
+            <option value="tinga">Tinga</option>
+            <option value="chicharron">Chicharrón</option>
+            <option value="champi">Champiñón</option>
+            <option value="queso">Queso</option>
+            <option value="chorizo">Chorizo</option>
+            <option value="salchicha">Salchicha</option>
+          </select>
+        </div>
+        <div style="margin-top:8px">
+          <label>Cantidad:</label>
+          <input type="number" id="variantQty" value="1" min="1" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+          <button class="btn ghost" onclick="closeModal('variantModal')">Cancelar</button>
+          <button class="btn" id="variantAddBtn">Añadir al carrito</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>Diseñado para universitarios — Estilo claro y lujoso • El Rincón del Sabor</footer>
+  </div>
+
+  <script>
+    const { jsPDF } = window.jspdf;
+
+    const PRODUCTS = [
+      { id: 'q1', name: 'Quesadilla', price: 20, variants: true },
+      { id: 's1', name: 'Sopes (6 piezas)', price: 45 },
+      { id: 't1', name: 'Tacos dorados (6 piezas)', price: 45 },
+      { id: 'a1', name: 'Almuerzo de guisado con arroz y vaso de agua', price: 50 },
+      { id: 'p1', name: 'Pambazo', price: 30, variants: true },
+      { id: 'e1', name: 'Enchiladas', price: 60 },
+      { id: 'c1', name: 'Chilaquiles', price: 60 },
+      { id: 'tg1', name: 'Tacos de guisados', price: 20 },
+      { id: 'af1', name: 'Agua fresca natural (½ L)', price: 20 },
+      { id: 'al1', name: 'Agua fresca de leche (½ L)', price: 25 },
+      { id: 'r1', name: 'Refresco', price: 20 },
+      { id: 'j1', name: 'Jugo', price: 20 },
+      { id: 'co1', name: 'Café de olla', price: 15 },
+      { id: 'cg1', name: 'Café en vaso Gardello (pequeño)', price: 20 },
+      { id: 'cg2', name: 'Café en vaso Gardello (grande)', price: 30 },
+      { id: 'b1', name: 'Burrito (pequeño)', price: 30 },
+      { id: 'b2', name: 'Burrito (grande)', price: 60 },
+      { id: 'h1', name: 'Hamburguesa con papas', price: 50 }
+    ];
+
+    let CART = JSON.parse(localStorage.getItem('rs_cart')||'{}');
+    const $ = id=>document.getElementById(id);
+
+    function renderProducts(filter=''){
+      const grid = $('productGrid'); grid.innerHTML = '';
+      const f = filter.trim().toLowerCase();
+      PRODUCTS.filter(p=>p.name.toLowerCase().includes(f)).forEach((p, idx)=>{
+        const div = document.createElement('div'); div.className='card';
+        div.style.animationDelay = (idx*0.04)+'s';
+        div.innerHTML = `<h3>${escapeHtml(p.name)}</h3><div class="small">${p.variants? 'Elige tipo al añadir' : ''}</div><div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><div class="price">$${p.price}</div><div class="actions"><button class="btn" onclick='handleAdd("${p.id}")'>Añadir</button></div></div>`;
+        grid.appendChild(div);
+      });
+    }
+
+    function escapeHtml(text){ return (text||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // variant flow
+    let pendingAddProductId = null;
+    function handleAdd(id){ const prod = PRODUCTS.find(p=>p.id===id); if(!prod) return; if(prod.variants){ pendingAddProductId = id; openModal('variantModal'); $('variantQty').value = 1; $('variantSelect').value = 'tinga'; } else { addToCart(id, null, 1); } }
+
+    function addToCart(id, variant=null, qty=1){ const prod = PRODUCTS.find(p=>p.id===id); if(!prod) return; const key = variant? `${id}::${variant}` : id; if(!CART[key]) CART[key] = { id: id, name: prod.name + (variant? ` (${variant})` : ''), price: prod.price, qty:0, variant: variant };
+      CART[key].qty += Number(qty);
+      saveCart(); renderCart(); animateOrderId(); }
+
+    $('variantAddBtn').addEventListener('click', ()=>{
+      const variant = $('variantSelect').value; const qty = Math.max(1, Number($('variantQty').value)); if(!pendingAddProductId) return; addToCart(pendingAddProductId, variant, qty); pendingAddProductId = null; closeModal('variantModal');
+    });
+
+    function saveCart(){ localStorage.setItem('rs_cart', JSON.stringify(CART)); alert('Carrito guardado localmente.'); }
+    function clearCart(){ if(confirm('¿Limpiar carrito?')){ CART={}; saveCart(); renderCart(); }}
+
+    function renderCart(){ const list = $('cartList'); list.innerHTML=''; const keys = Object.keys(CART); if(keys.length===0){ list.innerHTML='<div style="padding:12px;color:var(--gris)">El carrito está vacío.</div>'; $('totalAmount').textContent='$0.00'; return; } let total=0; keys.forEach(k=>{ const it=CART[k]; total += it.price * it.qty; const row = document.createElement('div'); row.className='cart-item'; row.innerHTML = `<div style="flex:1"><div style="font-weight:700;color:var(--vino)">${escapeHtml(it.name)}</div><div class="small">$${it.price} x ${it.qty} = $${(it.price*it.qty).toFixed(2)}</div></div><div class="qty"><button onclick='changeQty("${k}",-1)'>−</button><div style="min-width:28px;text-align:center">${it.qty}</div><button onclick='changeQty("${k}",1)'>+</button><button onclick='removeItem("${k}")' style="margin-left:8px;background:transparent;border:none;color:var(--vino);cursor:pointer">✕</button></div>`; list.appendChild(row); }); $('totalAmount').textContent = '$' + total.toFixed(2); }
+
+    function changeQty(id, delta){ if(!CART[id]) return; CART[id].qty += delta; if(CART[id].qty<=0) delete CART[id]; saveCartNoAlert(); renderCart(); }
+    function removeItem(id){ delete CART[id]; saveCartNoAlert(); renderCart(); }
+    function saveCartNoAlert(){ localStorage.setItem('rs_cart', JSON.stringify(CART)); }
+
+    function generateOrderId(){ return 'RS-' + Math.random().toString(36).substr(2,7).toUpperCase(); }
+    function animateOrderId(){ const el = $('orderId'); el.textContent = generateOrderId(); }
+
+    // modal handlers
+    function openModal(id){ $(id).classList.add('show'); }
+    function closeModal(id){ $(id).classList.remove('show'); }
+    function copyText(id){ const text = $(id).textContent || $(id).innerText; navigator.clipboard.writeText(text).then(()=>{ const b = document.createElement('span'); b.style.cssText='display:inline-block;padding:6px 8px;border-radius:8px;background:var(--dorado-1);color:#2b1b00;font-weight:700;margin-left:8px'; b.textContent='Copiado'; document.getElementById(id).parentElement.appendChild(b); setTimeout(()=>b.remove(),1400); }); }
+
+    // send + PDF
+    async function handleSend(){ const keys = Object.keys(CART); if(keys.length===0){ alert('El carrito está vacío. Agrega productos antes de enviar.'); return; }
+      const name = $('customerName').value.trim(); if(!name){ if(!confirm('No ingresaste nombre. ¿Deseas continuar sin nombre?')) return; }
+      const studentId = $('studentId').value.trim(); const payment = $('paymentSelect').value; const total = computeTotal(); const orderId = generateOrderId();
+
+      const lines = keys.map(k=>{ const it=CART[k]; return `${it.qty} x ${it.name} = $${(it.qty*it.price).toFixed(2)}`; });
+
+      // generar PDF
+      await generatePDF({ orderId, name: name||'--', studentId: studentId||'--', payment, lines, total });
+
+      // flow según tipo de pago
+      const waUrl = buildWhatsMessage({ orderId, name, studentId, lines, total, payment });
+      if(payment === 'transferencia'){
+        openModal('modalPay');
+        window.open(waUrl,'_blank');
+      } else {
+        window.open(waUrl,'_blank');
+      }
+    }
+
+    function buildWhatsMessage({ orderId, name, studentId, lines, total, payment }){
+      const encodedLines = encodeURIComponent(lines.join('\n'));
+      const base = `Pedido desde *El Rincón del Sabor*%0APedido: ${orderId}%0ANombre: ${encodeURIComponent(name||'--')}` + (studentId? (`%0AMatrícula: ${encodeURIComponent(studentId)}`) : '') + `%0A%0AProductos:%0A${encodedLines}` + `%0A%0ATotal: $${total.toFixed(2)}` + `%0A%0AForma de pago: *${payment==='efectivo'? 'Efectivo' : 'Transferencia'}*` + `%0AComentarios: (agrega indicaciones aquí)`;
+      return `https://wa.me/5217713013123?text=${base}`;
+    }
+
+    function computeTotal(){ return Object.values(CART).reduce((s,it)=>s + it.price*it.qty,0); }
+
+    async function generatePDF({ orderId, name, studentId, payment, lines, total }){
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      let y = 18; const left = 18;
+      doc.setFont('times','bold'); doc.setFontSize(18); doc.text('El Rincón del Sabor', left, y); y += 8;
+      doc.setFontSize(11); doc.setFont('times','normal'); doc.text(`Pedido: ${orderId}`, left, y); y += 6;
+      doc.text(`Nombre: ${name}`, left, y); y += 6;
+      if(studentId) { doc.text(`Matrícula: ${studentId}`, left, y); y += 6; }
+      doc.text(`Forma de pago: ${payment==='efectivo'? 'Efectivo' : 'Transferencia'}`, left, y); y += 8;
+
+      doc.setFont('times','bold'); doc.setFontSize(12); doc.text('Productos:', left, y); y += 6; doc.setFont('times','normal'); doc.setFontSize(11);
+      lines.forEach(line=>{ doc.text(line, left, y); y += 6; if(y > 270){ doc.addPage(); y = 18; } });
+      y += 6; doc.setFont('times','bold'); doc.text(`Total: $${total.toFixed(2)}`, left, y);
+      y += 10; doc.setFontSize(9); doc.setFont('times','normal'); doc.text('Gracias por tu pedido.', left, y);
+      const fileName = `${orderId.replace(/[^a-zA-Z0-9]/g,'')}_pedido.pdf`;
+      doc.save(fileName);
+    }
+
+    // eventos
+    $('btnSend').addEventListener('click', handleSend);
+    $('btnPayMethods').addEventListener('click', ()=>openModal('modalPay'));
+    $('clearCart').addEventListener('click', clearCart);
+    $('saveCart').addEventListener('click', saveCart);
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ closeModal('modalPay'); closeModal('variantModal'); } });
+    $('search').addEventListener('input', e=>renderProducts(e.target.value));
+
+    // init
+    renderProducts(); renderCart(); animateOrderId();
+
+    function setExampleAccounts(){ $('mpAcc').textContent = '5428785234080025'; $('elekAcc').textContent = '4027665766886916'; }
+    setExampleAccounts();
+
+  </script>
+</body>
+</html>
